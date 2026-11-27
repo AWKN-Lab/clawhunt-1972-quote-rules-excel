@@ -1,0 +1,52 @@
+store.py sha256 before: 35a280b8f689e2cd68cfbfb1ff5c8428ac067fc29839526955f0f9cf78d701eb
+=== PHASE A: 原样全量 pytest ===
+.................................                                        [100%]
+33 passed in 0.51s
+PHASE A exit=0
+=== PHASE B M1: 变异（禁用单价校验）跑单价错误测试 ===
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________________ test_error_list_has_sheet_row_column _____________________
+
+store = <quote_rules.store.QuoteRuleStore object at 0x7d53a9aa6a80>
+
+    def test_error_list_has_sheet_row_column(store):
+        rows = [list(r) for r in GOOD_ROWS]
+        rows[1][2] = "三百五"  # 单价不是数字
+        result = store.import_xlsx(_bad_xlsx(rows))
+>       assert result["version_id"] is None
+E       AssertionError: assert 'v1' is None
+
+tests/test_ac1_error_list.py:15: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ac1_error_list.py::test_error_list_has_sheet_row_column - A...
+1 failed in 0.10s
+变异相 exit=1
+变异相确认：目标测试因目标断言变红（test_error_list_has_sheet_row_column）
+=== PHASE B M2: 变异（禁用已发布 409 守卫）跑已发布修改测试 ===
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________________ test_update_published_returns_409 _______________________
+
+imported = (<quote_rules.store.QuoteRuleStore object at 0x79f90abec710>, 'v1')
+
+    def test_update_published_returns_409(imported):
+        store, version_id = imported
+        store.publish(version_id, "2026-01-01")
+        changed = [list(r) for r in GOOD_ROWS]
+        changed[0][2] = 1300.0
+>       with pytest.raises(ConflictError) as excinfo:
+E       Failed: DID NOT RAISE ConflictError
+
+tests/test_ac4_conflict.py:14: Failed
+=========================== short test summary info ============================
+FAILED tests/test_ac4_conflict.py::test_update_published_returns_409 - Failed...
+1 failed in 0.09s
+变异相 exit=1
+变异相确认：目标测试因目标断言变红（test_update_published_returns_409）
+=== PHASE C: 原样全量 pytest 再跑一遍 + SHA256 核对 ===
+.................................                                        [100%]
+33 passed in 0.55s
+PHASE C exit=0
+store.py sha256 after: 35a280b8f689e2cd68cfbfb1ff5c8428ac067fc29839526955f0f9cf78d701eb
+MUTATION CHECK: PASS
